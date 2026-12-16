@@ -88,8 +88,12 @@
   .art:active { transform: scale(.96); }
   .art .k { font-weight: 800; font-size: clamp(26px, 9vw, 44px); letter-spacing: -.02em; text-shadow: 0 1px 8px rgba(0,0,0,.18); padding: 0 8px; text-align: center; line-height: 1; }
   .art .k.long { font-size: clamp(20px, 6.5vw, 32px); }
+  .art img, .bar .mini img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .st.playing .art { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .eq { position: absolute; left: 10px; bottom: 10px; display: none; gap: 3px; align-items: flex-end; height: 16px; }
+  .eq {
+    position: absolute; left: 8px; bottom: 8px; display: none; gap: 3px; align-items: flex-end;
+    height: 26px; padding: 5px 7px; border-radius: 8px; background: rgba(0,0,0,.55);
+  }
   .st.playing .eq { display: flex; }
   .eq i { width: 3px; background: #fff; border-radius: 2px; animation: eq 1s ease-in-out infinite; }
   .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.6s; }
@@ -113,6 +117,7 @@
   }
   .bar .in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
   .bar .mini {
+    position: relative; overflow: hidden;
     width: 48px; height: 48px; border-radius: 10px; flex: none; display: grid; place-items: center;
     color: #fff; font-weight: 800; font-size: 15px; background: var(--c, var(--chip));
   }
@@ -200,6 +205,8 @@
   const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
   const STAR_O = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
 
+  // Senderlogo aus dem Ordner logos/. Fehlt es, bleibt die Farbkachel mit Kürzel sichtbar.
+  const logo = (s) => `logos/${s.id}.jpg`;
   const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   function toast(msg) {
@@ -241,6 +248,7 @@
       <div class="st" data-id="${s.id}" style="--c:${s.c}">
         <button class="art" type="button" data-play="${s.id}" aria-label="${esc(s.n)} abspielen">
           <span class="k${s.k.length > 3 ? " long" : ""}">${esc(s.k)}</span>
+          <img src="${logo(s)}" alt="" loading="lazy" onerror="this.remove()">
           <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
         </button>
         <button class="fav" type="button" data-fav="${s.id}" aria-pressed="${favs.has(s.id)}" aria-label="Favorit">${favs.has(s.id) ? STAR : STAR_O}</button>
@@ -303,7 +311,15 @@
     $("playIco").innerHTML = active ? PAUSE : PLAY;
     $("playBtn").setAttribute("aria-label", active ? "Pause" : "Abspielen");
     if (s) {
-      $("barArt").textContent = s.k.length > 4 ? s.k.slice(0, 4) : s.k;
+      if ($("barArt").dataset.id !== s.id) {
+        $("barArt").dataset.id = s.id;
+        $("barArt").textContent = s.k.length > 4 ? s.k.slice(0, 4) : s.k;
+        const img = new Image();
+        img.alt = "";
+        img.onerror = () => img.remove();
+        img.src = logo(s);
+        $("barArt").appendChild(img);
+      }
       $("barArt").style.setProperty("--c", s.c);
       $("barTitle").textContent = s.n;
       const where = wireless ? " · AirPlay" : "";
@@ -367,7 +383,10 @@
     if (!("mediaSession" in navigator) || !current) return;
     navigator.mediaSession.metadata = new MediaMetadata({
       title: current.n, artist: current.s, album: "Radio",
-      artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }],
+      artwork: [
+        { src: new URL(logo(current), location.href).href, sizes: "480x480", type: "image/jpeg" },
+        { src: new URL("icon-512.png", location.href).href, sizes: "512x512", type: "image/png" },
+      ],
     });
   }
   if ("mediaSession" in navigator) {
